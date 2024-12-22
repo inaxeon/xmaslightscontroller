@@ -146,19 +146,19 @@ void run_sequence(sys_runstate_t *rs, uint8_t seq)
             sequence_11(rs);
             break;
         case 12:
-            sequence_12_16(rs, 10);
+            sequence_12_16(rs, 100);
             break;
         case 13:
-            sequence_12_16(rs, 8);
+            sequence_12_16(rs, 50);
             break;
         case 14:
-            sequence_12_16(rs, 6);
+            sequence_12_16(rs, 10);
             break;
         case 15:
-            sequence_12_16(rs, 4);
+            sequence_12_16(rs, 5);
             break;
         case 16:
-            sequence_12_16(rs, 2);
+            sequence_12_16(rs, 1);
             break;
         default:
             printf("\r\nInvalid sequence %d. Resetting...\r\n", rs->config->start_seq);
@@ -355,7 +355,7 @@ void sequence_12_16(sys_runstate_t *rs, uint8_t delay)
             //printf("%03d %03d %03d %03d\r\n", channel1, channel2, channel3, channel4);
 
             for (int d = 0; d < delay; d++)
-                _delay_ms(1);
+                _delay_us(100);
 
             check_break(rs);
 
