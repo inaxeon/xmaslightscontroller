@@ -40,35 +40,50 @@ ISR(TIMER1_OVF_vect)
     IO_TOGGLE(DIR1);
 }
 
+ISR(TIMER2_OVF_vect)
+{
+    IO_TOGGLE(DIR2);
+}
+
 void pwm_init(void)
 {
     // Timer 0 setup
     TCCR0A = _BV(WGM00) | _BV(WGM01);
-    TCCR0B = _BV(CS00) | _BV(CS01); // 1024 prescaler
+    TCCR0B = _BV(CS00) | _BV(CS01); // 64 prescaler
 
     // Timer 1 setup
     // 8-Bit mode
-    // 1024 prescaler
+    // 64 prescaler
     TCCR1A = _BV(WGM10); 
     TCCR1B = _BV(WGM12) | _BV(CS10) | _BV(CS11);
+
+    // Timer 2 setup
+    ASSR &= ~_BV(AS2); // Clock Timer2 from CLK I/O
+
+    TCCR2A = _BV(WGM20) | _BV(WGM21);
+    TCCR2B = _BV(CS22); // 64 prescaler
 }
 
 void pwm_enable(void)
 {
     TIMSK0 = _BV(TOIE0); // Interrupt on overflow
     TIMSK1 = _BV(TOIE1); // Interrupt on overflow
+    TIMSK2 = _BV(TOIE2); // Interrupt on overflow
 
-    TCCR0A |= _BV(COM0A1) | _BV(COM0B1); // Enable PWM output on OC1A/OC1B
+    TCCR0A |= _BV(COM0A1) | _BV(COM0B1); // Enable PWM output on OC0A/OC0B
     TCCR1A |= _BV(COM1A1) | _BV(COM1B1); // Enable PWM output on OC1A/OC1B
+    TCCR2A |= _BV(COM2A1) | _BV(COM2B1); // Enable PWM output on OC2A/OC2B
 }
 
 void pwm_disable(void)
 {
     TIMSK0 = 0; // Interrupt on overflow
     TIMSK1 = 0; // Interrupt on overflow
+    TIMSK2 = 0; // Interrupt on overflow
 
-    TCCR0A &= ~(_BV(COM0A1) | _BV(COM0B1)); // Enable PWM output on OC1A/OC1B
+    TCCR0A &= ~(_BV(COM0A1) | _BV(COM0B1)); // Enable PWM output on OC0A/OC0B
     TCCR1A &= ~(_BV(COM1A1) | _BV(COM1B1)); // Enable PWM output on OC1A/OC1B
+    TCCR2A &= ~(_BV(COM2A1) | _BV(COM2B1)); // Enable PWM output on OC2A/OC2B
 }
 
 void pwm_set_duty(uint8_t channel, uint8_t duty)
@@ -86,6 +101,12 @@ void pwm_set_duty(uint8_t channel, uint8_t duty)
             break;
         case 3:
             OCR1B = duty;
+            break;
+        case 4:
+            OCR2A = duty;
+            break;
+        case 5:
+            OCR2B = duty;
             break;
     }
 }

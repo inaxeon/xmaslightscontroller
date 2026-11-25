@@ -169,7 +169,7 @@ void run_sequence(sys_runstate_t *rs, uint8_t seq)
 // "On" at variable brightness
 void sequence_00_09(sys_runstate_t *rs, uint8_t brightness)
 {
-    for (uint8_t i = 0; i < 4; i++)
+    for (uint8_t i = 0; i < 6; i++)
         pwm_set_duty(i, brightness);
 
     while (rs->running)
@@ -316,43 +316,67 @@ void sequence_12_16(sys_runstate_t *rs, uint8_t delay)
     uint8_t channel2 = 0;
     uint8_t channel3 = 0;
     uint8_t channel4 = 0;
+    uint8_t channel5 = 0;
+    uint8_t channel6 = 0;
 
     while(rs->running)
     {
         for (uint16_t i = 0; i < num_samples; i++)
         {
-            float sine = (float)sin(i * x_step * 2 * M_PI);
+            // Channel pair 1: 0 degrees
+            float sine1 = sin(i * x_step * 2 * M_PI);
 
-            if (sine >= 0)
-                channel1 = (uint8_t)((float)255 * sine);
-            if (sine <= 0)
-                channel2 = (uint8_t)((float)255 * -sine);
+            // Channel pair 2: 60 degrees
+            float sine2 = sin((i + num_samples / 6) * x_step * 2 * M_PI);
 
-            float sine_shifted = (float)sin((i + num_samples / 4) * x_step * 2 * M_PI);
+            // Channel pair 3: 120 degrees
+            float sine3 = sin((i + num_samples / 3) * x_step * 2 * M_PI);
 
-            if (sine_shifted >= 0)
-                channel3 = (uint8_t)((float)255 * sine_shifted);
-            if (sine_shifted <= 0)
-                channel4 = (uint8_t)((float)255 * -sine_shifted);
-
-            if (channel1 < 5)
+            if (sine1 >= 0)
+                channel1 = (uint8_t)(255 * sine1);
+            else
                 channel1 = 0;
 
-            if (channel2 < 5)
+            if (sine1 <= 0)
+                channel2 = (uint8_t)(255 * -sine1);
+            else
                 channel2 = 0;
 
-            if (channel3 < 5)
+            if (sine2 >= 0)
+                channel3 = (uint8_t)(255 * sine2);
+            else
                 channel3 = 0;
 
-            if (channel4 < 5)
+            if (sine2 <= 0)
+                channel4 = (uint8_t)(255 * -sine2);
+            else
                 channel4 = 0;
 
+            if (sine3 >= 0)
+                channel5 = (uint8_t)(255 * sine3);
+            else
+                channel5 = 0;
+
+            if (sine3 <= 0)
+                channel6 = (uint8_t)(255 * -sine3);
+            else
+                channel6 = 0;
+
+            // Apply minimum brightness threshold
+            if (channel1 < 5) channel1 = 0;
+            if (channel2 < 5) channel2 = 0;
+            if (channel3 < 5) channel3 = 0;
+            if (channel4 < 5) channel4 = 0;
+            if (channel5 < 5) channel5 = 0;
+            if (channel6 < 5) channel6 = 0;
+
+            // Set PWM outputs
             pwm_set_duty(0, channel1);
             pwm_set_duty(2, channel2);
             pwm_set_duty(1, channel3);
             pwm_set_duty(3, channel4);
-
-            //printf("%03d %03d %03d %03d\r\n", channel1, channel2, channel3, channel4);
+            pwm_set_duty(4, channel5);
+            pwm_set_duty(5, channel6);
 
             for (int d = 0; d < delay; d++)
                 _delay_us(100);
@@ -397,13 +421,20 @@ static void io_init(void)
     IO_LOW(PWM0B);
     IO_LOW(PWM1A);
     IO_LOW(PWM1B);
+    IO_LOW(PWM2A);
+    IO_LOW(PWM2B);
     IO_LOW(DIR0);
     IO_LOW(DIR1);
+    IO_LOW(DIR2);
 
     IO_OUTPUT(PWM0A);
     IO_OUTPUT(PWM0B);
     IO_OUTPUT(PWM1A);
     IO_OUTPUT(PWM1B);
+    IO_OUTPUT(PWM2A);
+    IO_OUTPUT(PWM2B);
     IO_OUTPUT(DIR0);
     IO_OUTPUT(DIR1);
+    IO_OUTPUT(DIR2);
 }
+
