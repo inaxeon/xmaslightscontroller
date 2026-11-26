@@ -307,73 +307,50 @@ void sequence_11(sys_runstate_t *rs)
     }
 }
 
+static uint8_t pulse_duty(uint16_t sample, uint16_t peak, uint16_t num_samples, uint16_t pulse_width)
+{
+    int16_t delta = (int16_t)(2 * sample) - (int16_t)(2 * peak + 1);
+    int16_t half_period = (int16_t)num_samples;
+    int16_t period = (int16_t)(2U * num_samples);
+
+    if (delta >= half_period)
+        delta -= period;
+    else if (delta < -half_period)
+        delta += period;
+
+    if (delta <= -(int16_t)pulse_width || delta >= (int16_t)pulse_width)
+        return 0;
+
+    float envelope = cos((float)delta * M_PI / (2.0f * pulse_width));
+    return (uint8_t)(5.0f + 250.0f * envelope + 0.5f);
+}
+
 void sequence_12_16(sys_runstate_t *rs, uint8_t delay)
 {
-    uint16_t num_samples = 1000;
-    float x_step = 1.0f / num_samples;
+    const uint16_t num_samples = 1200;
+    const uint16_t pulse_width = num_samples / 3;
+    const uint16_t peak1 = num_samples / 4;
+    const uint16_t peak2 = 3 * num_samples / 4;
+    const uint16_t peak3 = num_samples / 12;
+    const uint16_t peak4 = 7 * num_samples / 12;
+    const uint16_t peak5 = 11 * num_samples / 12;
+    const uint16_t peak6 = 5 * num_samples / 12;
 
-    uint8_t channel1 = 0;
-    uint8_t channel2 = 0;
-    uint8_t channel3 = 0;
-    uint8_t channel4 = 0;
-    uint8_t channel5 = 0;
-    uint8_t channel6 = 0;
-
-    while(rs->running)
+    while (rs->running)
     {
         for (uint16_t i = 0; i < num_samples; i++)
         {
-            // Channel pair 1: 0 degrees
-            float sine1 = sin(i * x_step * 2 * M_PI);
-
-            // Channel pair 2: 60 degrees
-            float sine2 = sin((i + num_samples / 6) * x_step * 2 * M_PI);
-
-            // Channel pair 3: 120 degrees
-            float sine3 = sin((i + num_samples / 3) * x_step * 2 * M_PI);
-
-            if (sine1 >= 0)
-                channel1 = (uint8_t)(255 * sine1);
-            else
-                channel1 = 0;
-
-            if (sine1 <= 0)
-                channel2 = (uint8_t)(255 * -sine1);
-            else
-                channel2 = 0;
-
-            if (sine2 >= 0)
-                channel3 = (uint8_t)(255 * sine2);
-            else
-                channel3 = 0;
-
-            if (sine2 <= 0)
-                channel4 = (uint8_t)(255 * -sine2);
-            else
-                channel4 = 0;
-
-            if (sine3 >= 0)
-                channel5 = (uint8_t)(255 * sine3);
-            else
-                channel5 = 0;
-
-            if (sine3 <= 0)
-                channel6 = (uint8_t)(255 * -sine3);
-            else
-                channel6 = 0;
-
-            // Apply minimum brightness threshold
-            if (channel1 < 5) channel1 = 0;
-            if (channel2 < 5) channel2 = 0;
-            if (channel3 < 5) channel3 = 0;
-            if (channel4 < 5) channel4 = 0;
-            if (channel5 < 5) channel5 = 0;
-            if (channel6 < 5) channel6 = 0;
+            uint8_t channel1 = pulse_duty(i, peak1, num_samples, pulse_width);
+            uint8_t channel2 = pulse_duty(i, peak2, num_samples, pulse_width);
+            uint8_t channel3 = pulse_duty(i, peak3, num_samples, pulse_width);
+            uint8_t channel4 = pulse_duty(i, peak4, num_samples, pulse_width);
+            uint8_t channel5 = pulse_duty(i, peak5, num_samples, pulse_width);
+            uint8_t channel6 = pulse_duty(i, peak6, num_samples, pulse_width);
 
             // Set PWM outputs
             pwm_set_duty(0, channel1);
-            pwm_set_duty(2, channel2);
-            pwm_set_duty(1, channel3);
+            pwm_set_duty(1, channel2);
+            pwm_set_duty(2, channel3);
             pwm_set_duty(3, channel4);
             pwm_set_duty(4, channel5);
             pwm_set_duty(5, channel6);
