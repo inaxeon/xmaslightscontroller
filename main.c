@@ -366,6 +366,37 @@ void sequence_12_16(sys_runstate_t *rs, uint8_t delay)
     }
 }
 
+#if 0
+// 8 channel version of the above if ever needed.
+void sequence_12_16_8_channels(sys_runstate_t *rs, uint8_t delay)
+{
+    const uint16_t num_samples = 1200;
+    const uint16_t pulse_width = num_samples / 4;
+    const uint16_t pulse_spacing = num_samples / 8;
+
+    while (rs->running)
+    {
+        for (uint16_t i = 0; i < num_samples; i++)
+        {
+            for (uint8_t channel = 0; channel < 8; channel++)
+            {
+                uint16_t peak = (channel * pulse_spacing) + (pulse_spacing / 2);
+                uint8_t duty = pulse_duty(i, peak, num_samples, pulse_width);
+                pwm_set_duty(channel, duty);
+            }
+
+            for (int d = 0; d < delay; d++)
+                _delay_us(100);
+
+            check_break(rs);
+
+            if (!rs->running)
+                break;
+        }
+    }
+}
+#endif
+
 void check_break(sys_runstate_t *rs)
 {
     CLRWDT();
